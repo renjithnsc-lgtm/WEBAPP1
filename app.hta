@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Database Web Application</title>
+    <meta http-equiv="x-ua-compatible" content="ie=edge">
+    <hta:application 
+        id="oHTA" 
+        applicationname="DBWebApp" 
+        border="thick" 
+        caption="yes" 
+        icon="explorer.exe" 
+        showintaskbar="yes" 
+        singleinstance="yes" 
+        sysmenu="yes" 
+        windowstate="normal">
+    </hta:application>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1e0933 0%, #0d0d1a 100%);
+            color: #ffffff;
+            margin: 0;
+            padding: 20px;
+            height: 100vh;
+            overflow: auto;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            border: 1px solid rgba(255, 255, 255, 0.18);
+        }
+
+        /* Views */
+        #loginView { display: block; max-width: 400px; margin-top: 100px; }
+        #mainView { display: none; }
+
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-weight: 300;
+            letter-spacing: 2px;
+            background: -webkit-linear-gradient(#00dbde, #fc00ff);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .header-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 10px;
+        }
+
+        .user-welcome {
+            font-size: 1.2em;
+            color: #00dbde;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #ddd;
+        }
+
+        input[type="text"], input[type="password"], input[type="number"], input[type="file"] {
+            width: 100%;
+            padding: 12px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            color: #fff;
+            border-radius: 5px;
+            box-sizing: border-box;
+            outline: none;
+            transition: all 0.3s ease;
+        }
+
+        input[type="text"]:focus, input[type="password"]:focus, input[type="number"]:focus {
+            background: rgba(255, 255, 255, 0.15);
+            border-color: #00dbde;
+        }
+
+        .buttons {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            margin-top: 30px;
+            margin-bottom: 30px;
+        }
+
+        button {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            color: #fff;
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        .btn-primary { background: linear-gradient(90deg, #00dbde 0%, #fc00ff 100%); width: 100%; }
+        .btn-add { background: linear-gradient(90deg, #00dbde 0%, #fc00ff 100%); }
+        .btn-update { background: linear-gradient(90deg, #f857a6 0%, #ff5858 100%); display: none; }
+        .btn-delete { background: linear-gradient(90deg, #cb2d3e 0%, #ef473a 100%); display: none; }
+        .btn-print { background: linear-gradient(90deg, #4b6cb7 0%, #182848 100%); }
+        .btn-logout { background: transparent; border: 1px solid #ef473a; color: #ef473a; padding: 8px 16px; font-size: 12px; }
+        .btn-logout:hover { background: #ef473a; color: white; }
+        .btn-clear { background: rgba(255,255,255,0.2); }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: rgba(255, 255, 255, 0.03);
+            border-radius: 10px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        th {
+            background: rgba(255, 255, 255, 0.1);
+            color: #00dbde;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+        }
+
+        tr:hover {
+            background: rgba(255, 255, 255, 0.05);
+            cursor: pointer;
+        }
+
+        tr.selected {
+            background: rgba(0, 219, 222, 0.2);
+        }
+
+        .user-photo {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            object-fit: cover;
+            border: 2px solid #fff;
+        }
+
+        @media print {
+            body { background: white; color: black; }
+            .container { box-shadow: none; border: none; padding: 0; max-width: 100%; }
+            .form-group, .buttons, h1, .header-bar, #loginView { display: none; }
+            #mainView { display: block; }
+            table { color: black; border: 1px solid #ccc; width: 100%; }
+            th { background: #eee; color: black; }
+            td { border-bottom: 1px solid #ccc; color: black; }
+            .user-photo { border: 1px solid #000; }
+        }
+    </style>
+</head>
+<body onload="init()">
+
+<!-- Login View -->
+<div id="loginView" class="container">
+    <h1>Login</h1>
+    <div class="form-group">
+        <label>Username</label>
+        <input type="text" id="txtUsername" placeholder="Enter username (admin)">
+    </div>
+    <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="txtPassword" placeholder="Enter password (admin123)">
+    </div>
+    <div class="buttons">
+        <button class="btn-primary" onclick="doLogin()">Login</button>
+    </div>
+</div>
+
+<!-- Main Dashboard View -->
+<div id="mainView" class="container">
+    <div class="header-bar">
+        <div class="user-welcome" id="lblWelcome">Welcome, Guest</div>
+        <button class="btn-logout" onclick="doLogout()">Logout</button>
+    </div>
+
+    <h1>Member Database</h1>
+
+    <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="txtName" placeholder="Enter full name">
+    </div>
+
+    <div class="form-group">
+        <label>Age</label>
+        <input type="number" id="txtAge" placeholder="Enter age">
+    </div>
+
+    <div class="form-group">
+        <label>Photo</label>
+        <input type="file" id="filePhoto">
+        <input type="hidden" id="hdnPhotoPath">
+        <input type="hidden" id="hdnId">
+    </div>
+
+    <div class="buttons">
+        <button class="btn-add" id="btnAdd" onclick="addRecord()">ADD</button>
+        <button class="btn-update" id="btnUpdate" onclick="updateRecord()">UPDATE</button>
+        <button class="btn-delete" id="btnDelete" onclick="deleteRecord()">DELETE</button>
+        <button class="btn-clear" onclick="clearForm()">CLEAR</button>
+        <button class="btn-print" onclick="window.print()">PRINT</button>
+    </div>
+
+    <table id="userTable">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Photo</th>
+                <th>Name</th>
+                <th>Age</th>
+            </tr>
+        </thead>
+        <tbody id="tableBody">
+            <!-- Data rows will be populated here -->
+        </tbody>
+    </table>
+</div>
+
+<script>
+    var dbPath = "c:\\Users\\Renjith\\STUDY 2\\database.accdb";
+    var connString = "Provider=Microsoft.ACE.OLEDB.12.0;Data Source=" + dbPath;
+    var conn = null;
+
+    function getConnection() {
+        if (conn == null) {
+            conn = new ActiveXObject("ADODB.Connection");
+            conn.Open(connString);
+        }
+        return conn;
+    }
+
+    function init() {
+        // Ensure clean start
+        document.getElementById("loginView").style.display = "block";
+        document.getElementById("mainView").style.display = "none";
+    }
+
+    function doLogin() {
+        var user = document.getElementById("txtUsername").value;
+        var pass = document.getElementById("txtPassword").value;
+
+        if (user === "" || pass === "") {
+            alert("Please enter both username and password.");
+            return;
+        }
+
+        try {
+            var cn = getConnection();
+            var rs = new ActiveXObject("ADODB.Recordset");
+            // Determine query based on input
+            var sql = "SELECT * FROM Admins WHERE Username='" + user + "' AND Password='" + pass + "'";
+            
+            rs.Open(sql, cn, 1, 3);
+            
+            if (!rs.EOF) {
+                // Success
+                var username = rs("Username").Value;
+                document.getElementById("lblWelcome").innerText = "Welcome, " + username;
+                
+                document.getElementById("loginView").style.display = "none";
+                document.getElementById("mainView").style.display = "block";
+                
+                loadData();
+            } else {
+                alert("Invalid username or password.");
+            }
+            rs.Close();
+        } catch (e) {
+            alert("Login Error: " + e.message + "\n\nMake sure the database is set up correctly.");
+        }
+    }
+
+    function doLogout() {
+        document.getElementById("txtUsername").value = "";
+        document.getElementById("txtPassword").value = "";
+        document.getElementById("mainView").style.display = "none";
+        document.getElementById("loginView").style.display = "block";
+        
+        // Optional: close connection on logout to ensure freshness next time?
+        // But usually keep it open for HTA lifespan is fine.
+    }
+
+    function loadData() {
+        var html = "";
+        try {
+            var cn = getConnection();
+            var rs = new ActiveXObject("ADODB.Recordset");
+            rs.Open("SELECT * FROM Users ORDER BY ID DESC", cn, 1, 3);
+
+            while (!rs.EOF) {
+                var id = rs("ID").Value;
+                var name = rs("FullName").Value;
+                var age = rs("Age").Value;
+                var photo = rs("PhotoPath").Value;
+                
+                var displayPhoto = photo ? photo : "https://via.placeholder.com/50";
+
+                html += "<tr onclick='selectRow(" + id + ", \"" + escape(name) + "\", " + age + ", \"" + escape(photo) + "\")'>";
+                html += "<td>" + id + "</td>";
+                html += "<td><img src='" + displayPhoto + "' class='user-photo' onerror=\"this.src='https://via.placeholder.com/50'\"></td>";
+                html += "<td>" + name + "</td>";
+                html += "<td>" + age + "</td>";
+                html += "</tr>";
+                rs.MoveNext();
+            }
+            rs.Close();
+        } catch (e) {
+            alert("Error loading data: " + e.message);
+        }
+        document.getElementById("tableBody").innerHTML = html;
+    }
+
+    function addRecord() {
+        var name = document.getElementById("txtName").value;
+        var age = document.getElementById("txtAge").value;
+        var fileInput = document.getElementById("filePhoto");
+        var photoPath = "";
+
+        if (name === "" || age === "") {
+            alert("Please enter Name and Age.");
+            return;
+        }
+
+        if (fileInput.value) {
+            photoPath = saveImage(fileInput.value);
+        }
+
+        try {
+            var cn = getConnection();
+            var sql = "INSERT INTO Users (FullName, Age, PhotoPath) VALUES ('" + name + "', " + age + ", '" + photoPath + "')";
+            cn.Execute(sql);
+            clearForm();
+            loadData();
+        } catch (e) {
+            alert("Error adding record: " + e.message);
+        }
+    }
+
+    function updateRecord() {
+        var id = document.getElementById("hdnId").value;
+        var name = document.getElementById("txtName").value;
+        var age = document.getElementById("txtAge").value;
+        var fileInput = document.getElementById("filePhoto");
+        var photoPath = document.getElementById("hdnPhotoPath").value;
+
+        if (!id) return;
+
+        if (fileInput.value) {
+            photoPath = saveImage(fileInput.value);
+        }
+
+        try {
+            var cn = getConnection();
+            var sql = "UPDATE Users SET FullName='" + name + "', Age=" + age + ", PhotoPath='" + photoPath + "' WHERE ID=" + id;
+            cn.Execute(sql);
+            clearForm();
+            loadData();
+        } catch (e) {
+            alert("Error updating record: " + e.message);
+        }
+    }
+
+    function deleteRecord() {
+        var id = document.getElementById("hdnId").value;
+        if (!id) return;
+
+        if (confirm("Are you sure you want to delete this record?")) {
+            try {
+                var cn = getConnection();
+                cn.Execute("DELETE FROM Users WHERE ID=" + id);
+                clearForm();
+                loadData();
+            } catch (e) {
+                alert("Error deleting record: " + e.message);
+            }
+        }
+    }
+
+    function selectRow(id, name, age, photo) {
+        document.getElementById("hdnId").value = id;
+        document.getElementById("txtName").value = unescape(name);
+        document.getElementById("txtAge").value = age;
+        document.getElementById("hdnPhotoPath").value = unescape(photo);
+        
+        document.getElementById("btnAdd").style.display = "none";
+        document.getElementById("btnUpdate").style.display = "inline-block";
+        document.getElementById("btnDelete").style.display = "inline-block";
+
+        var rows = document.getElementById("tableBody").getElementsByTagName("tr");
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].className = "";
+        }
+        event.srcElement.parentElement.className = "selected";
+    }
+
+    function clearForm() {
+        document.getElementById("hdnId").value = "";
+        document.getElementById("txtName").value = "";
+        document.getElementById("txtAge").value = "";
+        document.getElementById("filePhoto").value = "";
+        document.getElementById("hdnPhotoPath").value = "";
+
+        document.getElementById("btnAdd").style.display = "inline-block";
+        document.getElementById("btnUpdate").style.display = "none";
+        document.getElementById("btnDelete").style.display = "none";
+        
+        var rows = document.getElementById("tableBody").getElementsByTagName("tr");
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].className = "";
+        }
+    }
+
+    function saveImage(srcPath) {
+        try {
+            var fso = new ActiveXObject("Scripting.FileSystemObject");
+            if (fso.FileExists(srcPath)) {
+                var fileName = fso.GetFileName(srcPath);
+                var timestamp = new Date().getTime();
+                var ext = fileName.split('.').pop();
+                var newName = "img_" + timestamp + "." + ext;
+                var destPath = "c:\\Users\\Renjith\\STUDY 2\\images\\" + newName;
+                
+                fso.CopyFile(srcPath, destPath);
+                return destPath;
+            }
+        } catch (e) {
+            alert("Error saving image: " + e.message);
+        }
+        return "";
+    }
+</script>
+
+</body>
+</html>

@@ -1,0 +1,4 @@
+node_modules
+*.laccdb
+*.log
+.DS_Store
